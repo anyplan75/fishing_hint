@@ -33,8 +33,8 @@ struct ChartKeyRejection: Error {
 enum HaereumClient {
     /// 개방海 안내 5장에 적힌 배경 지도 스크립트입니다.
     static let basemapScriptRoot = "https://www.khoa.go.kr/oceanmap/BASEMAP/otmsBasemapApi.do"
-    /// K-OCEAN 안내에 적힌 위치 자료 주소입니다.
-    private static let featureRoot = "https://www.khoa.go.kr/kocean/wfsApi.do"
+    /// 개방海 안내 5장의 WFS 주소입니다. 마을어장 경계는 이 주소로만 부릅니다.
+    private static let featureRoot = "https://www.khoa.go.kr/oceanmap/otmsWfsApi.do"
 
     /// 공개 문서에 이름이 있는 자료만 부릅니다.
     private static let layers: [(code: String, title: String)] = [

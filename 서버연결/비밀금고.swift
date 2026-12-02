@@ -7,8 +7,10 @@ struct SecretPair {
     var mapbox: String
     var gemini: String
     var dataGoKr: String
-    /// 해어름(마을어장 경계 레이어)만 읽는 키입니다. 조석예보 키와 다릅니다.
+    /// 해아름 배경 지도만 읽는 키입니다. 마을어장 WFS 키와 다릅니다.
     var haereum: String
+    /// 개방海 마을어장 WFS만 읽는 키입니다. 해아름 배경 키·조석 키와 다릅니다.
+    var oceanmap: String
     /// 유튜브 공개 영상 검색만 읽는 키입니다.
     var youtube: String
     /// 바다낚시지수 조회만 읽는 키입니다. 조석예보 키와 다릅니다.
@@ -25,6 +27,7 @@ enum SecretVault {
             gemini: BakedSecrets.gemini,
             dataGoKr: BakedSecrets.dataGoKr,
             haereum: BakedSecrets.khoaHaereum,
+            oceanmap: BakedSecrets.khoaOceanmap,
             youtube: BakedSecrets.youtube,
             fishingIndex: BakedSecrets.fishingIndex,
             naverClientId: BakedSecrets.naverClientId,

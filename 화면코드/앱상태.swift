@@ -87,9 +87,12 @@ final class AppStore: ObservableObject {
     @Published var selectedSearchId: String?
     @Published var regionTitle = "선택한 지역"
     @Published var dataGoKrKey = ""
-    /// 마을어장 경계 레이어(해어름)만 씁니다. 조석예보 키와 섞지 않습니다.
+    /// 해아름 배경 지도 키입니다. 마을어장 WFS 키와 섞지 않습니다.
     @Published var haereumKey = ""
+    /// 개방海 마을어장 WFS 키입니다. 해아름 배경 키와 섞지 않습니다.
+    @Published var oceanmapKey = ""
     @Published var haereumLink = LinkLine.absent("해어름 없음. 비밀 파일에 KHOA_HAEREUM_KEY 가 없습니다.")
+    @Published var oceanmapLink = LinkLine.absent("마을어장 없음. 비밀 파일에 KHOA_OCEANMAP_KEY 가 없습니다.")
     /// 지도 레이어 선택입니다. 기본은 마을어장만 켭니다.
     @Published var layerOn: [MapLayerKind: Bool] = [
         .farm: true,
@@ -178,6 +181,7 @@ final class AppStore: ObservableObject {
         geminiKey = secrets.gemini
         dataGoKrKey = secrets.dataGoKr
         haereumKey = secrets.haereum
+        oceanmapKey = secrets.oceanmap
         youtubeKey = secrets.youtube
         fishingIndexKey = secrets.fishingIndex
         naverClientId = secrets.naverClientId
@@ -337,13 +341,13 @@ final class AppStore: ObservableObject {
 
         Task {
             if wantFarm {
-                let key = haereumKey.trimmingCharacters(in: .whitespacesAndNewlines)
+                let key = oceanmapKey.trimmingCharacters(in: .whitespacesAndNewlines)
                 if key.isEmpty {
                     await MainActor.run {
                         guard gen == self.layerGen else { return }
                         self.farmFeatures = []
-                        self.farmNote = "해어름 없음. 비밀 파일에 KHOA_HAEREUM_KEY 가 없습니다."
-                        self.haereumLink = .absent(self.farmNote)
+                        self.farmNote = "마을어장 없음. 비밀 파일에 KHOA_OCEANMAP_KEY 가 없습니다."
+                        self.oceanmapLink = .absent(self.farmNote)
                     }
                 } else {
                     let loaded = try? await HaereumClient.farmPolygons(
@@ -357,13 +361,13 @@ final class AppStore: ObservableObject {
                         if let rejection = loaded?.rejection, !rejection.isEmpty {
                             self.farmFeatures = []
                             self.farmNote = rejection
-                            self.haereumLink = .absent(rejection)
+                            self.oceanmapLink = .absent(rejection)
                         } else {
                             self.farmFeatures = loaded?.features ?? []
                             self.farmNote = self.farmFeatures.isEmpty
                                 ? "이 반경에서 받은 마을어장 경계가 없습니다."
                                 : "마을어장 경계 \(self.farmFeatures.count)곳을 그렸습니다."
-                            self.haereumLink = .connected
+                            self.oceanmapLink = .connected
                         }
                     }
                 }
@@ -1640,7 +1644,8 @@ final class AppStore: ObservableObject {
         mapLink = linkForKey(mapboxToken, emptyReason: "지도 없음. 비밀 파일에 MAPBOX_ACCESS_TOKEN 이 없습니다.", waiting: "지도 없음. 암호는 있으나 아직 호출하지 않았습니다.", current: mapLink)
         aiLink = linkForKey(geminiKey, emptyReason: "인공지능 없음. 비밀 파일에 GEMINI_API_KEY 가 없습니다.", waiting: "인공지능 없음. 암호는 있으나 아직 호출하지 않았습니다.", current: aiLink)
         tideLink = linkForKey(dataGoKrKey, emptyReason: "조석 없음. 비밀 파일에 DATA_GO_KR_SERVICE_KEY 가 없습니다.", waiting: "조석 없음. 인증키는 있으나 아직 호출하지 않았습니다.", current: tideLink)
-        haereumLink = linkForKey(haereumKey, emptyReason: "해어름 없음. 비밀 파일에 KHOA_HAEREUM_KEY 가 없습니다.", waiting: "해어름: 키는 있음. 아직 마을어장 자료를 부르지 않았습니다.", current: haereumLink)
+        haereumLink = linkForKey(haereumKey, emptyReason: "해어름 없음. 비밀 파일에 KHOA_HAEREUM_KEY 가 없습니다.", waiting: "해어름: 키는 있음. 배경 지도는 아직 부르지 않았습니다.", current: haereumLink)
+        oceanmapLink = linkForKey(oceanmapKey, emptyReason: "마을어장 없음. 비밀 파일에 KHOA_OCEANMAP_KEY 가 없습니다.", waiting: "마을어장: 키는 있음. 아직 WFS를 부르지 않았습니다.", current: oceanmapLink)
         youtubeLink = linkForKey(youtubeKey, emptyReason: "유튜브 없음. 비밀 파일에 YOUTUBE_API_KEY 가 없습니다.", waiting: "유튜브 없음. 키는 있으나 아직 호출하지 않았습니다.", current: youtubeLink)
         fishingIndexLink = linkForKey(fishingIndexKey, emptyReason: "바다낚시지수 없음. 비밀 파일에 DATA_GO_KR_FISHING_INDEX_KEY 가 없습니다.", waiting: "바다낚시지수 없음. 키는 있으나 아직 호출하지 않았습니다.", current: fishingIndexLink)
         scubaLink = linkForKey(dataGoKrKey, emptyReason: "스킨스쿠버지수 없음. 비밀 파일에 DATA_GO_KR_SERVICE_KEY 가 없습니다.", waiting: "스킨스쿠버지수 없음. 키는 있으나 아직 호출하지 않았습니다.", current: scubaLink)

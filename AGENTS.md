@@ -15,7 +15,7 @@ Xcode 프로젝트는 `BaroNaksi.xcodeproj`이고, 폴더 이름이 한글입니
 ## 꼭 지킬 것
 
 - 암호는 `비밀암호/비밀암호.txt`에만 둡니다(커밋 금지, 양식은 `비밀암호.example.txt`). 빌드 때 `빌드스크립트/비밀파일읽기.sh`가 읽습니다. 설정 화면에 암호 입력 칸을 만들지 않습니다.
-- 지도 마을어장 레이어는 `KHOA_HAEREUM_KEY`, 조석예보는 `DATA_GO_KR_SERVICE_KEY`가 있을 때만 부릅니다.
+- 마을어장 WFS는 `KHOA_OCEANMAP_KEY`, 해아름 배경은 `KHOA_HAEREUM_KEY`, 조석예보는 `DATA_GO_KR_SERVICE_KEY`가 있을 때만 부릅니다.
 - 빌드 번호를 올리면 `전체구조안내서.md`의 빌드 번호도 같이 고칩니다.
 - 빌드 결과(`build/`, `DerivedData/`, `EXE/`)는 커밋하지 않습니다.
 - Xcode 빌드와 서명은 Mac에서만 됩니다. Linux 환경(예: Devin 기본 VM)에서는 코드 수정과 텍스트 검사까지만 하고, 빌드 확인은 Mac에서 합니다.
