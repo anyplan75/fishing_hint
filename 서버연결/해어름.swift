@@ -281,7 +281,7 @@ enum HaereumClient {
         }
         let text = result.lowercased()
         if text.contains("invalid servicekey") || text.contains("invalid service key") {
-            return "해도 거절. 이 인증키를 받지 않았습니다."
+            return "해도 거절. 이 인증키는 마을어장(WFS)에서 받지 않았습니다. 배경 지도용과 다를 수 있습니다."
         }
         if text.contains("servicekey is null") || text.contains("service key is null") {
             return "해도 거절. 인증키가 비어 있습니다."
