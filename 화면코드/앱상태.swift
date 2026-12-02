@@ -87,8 +87,25 @@ final class AppStore: ObservableObject {
     @Published var selectedSearchId: String?
     @Published var regionTitle = "선택한 지역"
     @Published var dataGoKrKey = ""
-    /// 바다해도만 씁니다. 조석예보 키와 섞지 않습니다.
+    /// 마을어장 경계 레이어(해어름)만 씁니다. 조석예보 키와 섞지 않습니다.
     @Published var haereumKey = ""
+    @Published var haereumLink = LinkLine.absent("해어름 없음. 비밀 파일에 KHOA_HAEREUM_KEY 가 없습니다.")
+    /// 지도 레이어 선택입니다. 기본은 마을어장만 켭니다.
+    @Published var layerOn: [MapLayerKind: Bool] = [
+        .farm: true,
+        .groundWarn: false,
+        .seaInfo: false,
+        .fishingIndex: false,
+    ]
+    @Published var farmFeatures: [HaereumFarmFeature] = []
+    @Published var farmNote = ""
+    @Published var warnBoxes: [LicensedGround] = []
+    @Published var seaInfoLabel = ""
+    @Published var seaInfoLat: Double?
+    @Published var seaInfoLon: Double?
+    @Published var indexPins: [FishingPoint] = []
+    @Published var indexLayerNote = ""
+    private var layerGen = 0
     /// 유튜브 공개 영상 검색만 씁니다. 로그인이나 비공개 영상은 보지 않습니다.
     @Published var youtubeKey = ""
     /// 바다낚시지수 조회만 씁니다. 조석예보 키와 다릅니다.
@@ -183,8 +200,220 @@ final class AppStore: ObservableObject {
             flyToken += 1
             refresh()
         }
+        loadLayerPrefs()
         resetLinksForKeys()
         refreshSavedPlans()
+        refreshMapLayers()
+    }
+
+    /// 지도 레이어를 켜거나 끕니다. 선택은 기기에 남깁니다.
+    func toggleLayer(_ kind: MapLayerKind) {
+        let next = !(layerOn[kind] ?? false)
+        layerOn[kind] = next
+        saveLayerPrefs()
+        refreshMapLayers()
+    }
+
+    func isLayerOn(_ kind: MapLayerKind) -> Bool {
+        layerOn[kind] ?? false
+    }
+
+    /// 지도에 넘길 레이어 묶음입니다. 꺼진 레이어는 빈 자료로 보냅니다.
+    var mapOverlays: MapOverlayBundle {
+        var farms: [[String: Any]] = []
+        if isLayerOn(.farm) {
+            for feature in farmFeatures where !feature.rings.isEmpty {
+                farms.append([
+                    "type": "Feature",
+                    "properties": [
+                        "title": feature.title,
+                        "label": feature.lines.prefix(2).joined(separator: " · "),
+                    ],
+                    "geometry": [
+                        "type": feature.rings.count > 1 ? "MultiPolygon" : "Polygon",
+                        "coordinates": feature.rings.count > 1
+                            ? feature.rings.map { [$0] }
+                            : [feature.rings[0]],
+                    ],
+                ])
+            }
+        }
+        var warns: [[String: Any]] = []
+        if isLayerOn(.groundWarn) {
+            for (index, box) in warnBoxes.enumerated() {
+                let ring: [[Double]] = [
+                    [box.minLon, box.minLat],
+                    [box.maxLon, box.minLat],
+                    [box.maxLon, box.maxLat],
+                    [box.minLon, box.maxLat],
+                    [box.minLon, box.minLat],
+                ]
+                let village = box.licenseName.contains("마을")
+                warns.append([
+                    "type": "Feature",
+                    "properties": [
+                        "title": box.licenseNo.isEmpty ? box.licenseName : box.licenseNo,
+                        "label": "\(village ? "마을어장" : box.licenseName) · \(box.placeText)",
+                        "kind": village ? "village" : "license",
+                    ],
+                    "geometry": ["type": "Polygon", "coordinates": [ring]],
+                    "id": "warn-\(index)",
+                ])
+            }
+        }
+        var sea: [[String: Any]] = []
+        if isLayerOn(.seaInfo), let lat = seaInfoLat, let lon = seaInfoLon, !seaInfoLabel.isEmpty {
+            sea.append([
+                "type": "Feature",
+                "properties": ["label": seaInfoLabel],
+                "geometry": ["type": "Point", "coordinates": [lon, lat]],
+            ])
+        }
+        var index: [[String: Any]] = []
+        if isLayerOn(.fishingIndex) {
+            for point in indexPins {
+                let caption = OfficialNotes.caption(pointId: point.id, species: "", when: Date())
+                index.append([
+                    "type": "Feature",
+                    "properties": [
+                        "label": "\(point.name)\n\(caption)",
+                        "id": point.id,
+                    ],
+                    "geometry": ["type": "Point", "coordinates": [point.longitude, point.latitude]],
+                ])
+            }
+        }
+        return MapOverlayBundle(
+            farmFeatures: farms,
+            warnFeatures: warns,
+            seaFeatures: sea,
+            indexFeatures: index,
+            showFarm: isLayerOn(.farm),
+            showWarn: isLayerOn(.groundWarn),
+            showSea: isLayerOn(.seaInfo),
+            showIndex: isLayerOn(.fishingIndex)
+        )
+    }
+
+    /// 켠 레이어만 공개 자료로 채웁니다. 키·자료가 없으면 비우고 짧은 이유만 남깁니다.
+    func refreshMapLayers() {
+        layerGen += 1
+        let gen = layerGen
+        let lat = centerLat
+        let lon = centerLon
+        let radius = radiusKm
+        let wantFarm = isLayerOn(.farm)
+        let wantWarn = isLayerOn(.groundWarn)
+        let wantSea = isLayerOn(.seaInfo)
+        let wantIndex = isLayerOn(.fishingIndex)
+
+        if wantWarn {
+            let delta = max(0.02, radius / 100.0)
+            warnBoxes = Array(LicensedGroundBook.overlapping(
+                minLat: lat - delta,
+                minLon: lon - delta,
+                maxLat: lat + delta,
+                maxLon: lon + delta
+            ).prefix(60))
+        } else {
+            warnBoxes = []
+        }
+
+        if !wantFarm {
+            farmFeatures = []
+            farmNote = ""
+        }
+        if !wantSea {
+            seaInfoLabel = ""
+            seaInfoLat = nil
+            seaInfoLon = nil
+        }
+        if !wantIndex {
+            indexPins = []
+            indexLayerNote = fishingIndexKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ? "바다낚시지수 없음. 비밀 파일에 DATA_GO_KR_FISHING_INDEX_KEY 가 없습니다."
+                : ""
+        }
+
+        Task {
+            if wantFarm {
+                let key = haereumKey.trimmingCharacters(in: .whitespacesAndNewlines)
+                if key.isEmpty {
+                    await MainActor.run {
+                        guard gen == self.layerGen else { return }
+                        self.farmFeatures = []
+                        self.farmNote = "해어름 없음. 비밀 파일에 KHOA_HAEREUM_KEY 가 없습니다."
+                        self.haereumLink = .absent(self.farmNote)
+                    }
+                } else {
+                    let loaded = try? await HaereumClient.farmPolygons(
+                        latitude: lat,
+                        longitude: lon,
+                        radiusKm: radius,
+                        apiKey: key
+                    )
+                    await MainActor.run {
+                        guard gen == self.layerGen else { return }
+                        if let rejection = loaded?.rejection, !rejection.isEmpty {
+                            self.farmFeatures = []
+                            self.farmNote = rejection
+                            self.haereumLink = .absent(rejection)
+                        } else {
+                            self.farmFeatures = loaded?.features ?? []
+                            self.farmNote = self.farmFeatures.isEmpty
+                                ? "이 반경에서 받은 마을어장 경계가 없습니다."
+                                : "마을어장 경계 \(self.farmFeatures.count)곳을 그렸습니다."
+                            self.haereumLink = .connected
+                        }
+                    }
+                }
+            }
+
+            if wantSea {
+                let pack = try? await cachedConditions(latitude: lat, longitude: lon)
+                await MainActor.run {
+                    guard gen == self.layerGen else { return }
+                    guard let pack, let now = pack.hours.first(where: { $0.time >= Date() }) ?? pack.hours.first else {
+                        self.seaInfoLabel = ""
+                        self.seaInfoLat = nil
+                        self.seaInfoLon = nil
+                        return
+                    }
+                    var parts: [String] = []
+                    if let sea = now.seaC { parts.append(String(format: "수온 %.1f℃", sea)) }
+                    if let wave = now.waveM { parts.append(String(format: "파고 %.1fm", wave)) }
+                    if let wind = now.windMs { parts.append(String(format: "바람 %.0fm/s", wind)) }
+                    if now.tide != .unknown { parts.append(now.tide.title) }
+                    self.seaInfoLabel = parts.isEmpty ? "받은 바다 수치가 없습니다." : parts.joined(separator: " · ")
+                    self.seaInfoLat = lat
+                    self.seaInfoLon = lon
+                }
+            }
+
+            if wantIndex {
+                let key = fishingIndexKey.trimmingCharacters(in: .whitespacesAndNewlines)
+                if key.isEmpty {
+                    await MainActor.run {
+                        guard gen == self.layerGen else { return }
+                        self.indexPins = []
+                        self.indexLayerNote = "바다낚시지수 없음. 비밀 파일에 DATA_GO_KR_FISHING_INDEX_KEY 가 없습니다."
+                    }
+                } else {
+                    let loaded = await SeaFishingIndexClient.load(
+                        latitude: lat,
+                        longitude: lon,
+                        radiusKm: radius,
+                        apiKey: key
+                    )
+                    await MainActor.run {
+                        guard gen == self.layerGen else { return }
+                        self.indexPins = loaded.points
+                        self.indexLayerNote = loaded.note
+                        self.noteFishingIndex(loaded)
+                    }
+                }
+            }
+        }
     }
 
     func applyFix(_ coordinate: CLLocationCoordinate2D) {
@@ -272,6 +501,7 @@ final class AppStore: ObservableObject {
                 statusText = "\(ranked.count)곳을 조건 점수로 줄 세웠습니다."
             }
             saveDisk()
+            refreshMapLayers()
         }
     }
 
@@ -391,8 +621,12 @@ final class AppStore: ObservableObject {
     }
 
     func rememberMap(latitude: Double, longitude: Double) {
+        let moved = Geo.kilometers(centerLat, centerLon, latitude, longitude)
         centerLat = latitude
         centerLon = longitude
+        if moved >= 2 {
+            refreshMapLayers()
+        }
     }
 
     func searchPlaces(_ query: String) {
@@ -1406,6 +1640,7 @@ final class AppStore: ObservableObject {
         mapLink = linkForKey(mapboxToken, emptyReason: "지도 없음. 비밀 파일에 MAPBOX_ACCESS_TOKEN 이 없습니다.", waiting: "지도 없음. 암호는 있으나 아직 호출하지 않았습니다.", current: mapLink)
         aiLink = linkForKey(geminiKey, emptyReason: "인공지능 없음. 비밀 파일에 GEMINI_API_KEY 가 없습니다.", waiting: "인공지능 없음. 암호는 있으나 아직 호출하지 않았습니다.", current: aiLink)
         tideLink = linkForKey(dataGoKrKey, emptyReason: "조석 없음. 비밀 파일에 DATA_GO_KR_SERVICE_KEY 가 없습니다.", waiting: "조석 없음. 인증키는 있으나 아직 호출하지 않았습니다.", current: tideLink)
+        haereumLink = linkForKey(haereumKey, emptyReason: "해어름 없음. 비밀 파일에 KHOA_HAEREUM_KEY 가 없습니다.", waiting: "해어름 없음. 키는 있으나 아직 호출하지 않았습니다.", current: haereumLink)
         youtubeLink = linkForKey(youtubeKey, emptyReason: "유튜브 없음. 비밀 파일에 YOUTUBE_API_KEY 가 없습니다.", waiting: "유튜브 없음. 키는 있으나 아직 호출하지 않았습니다.", current: youtubeLink)
         fishingIndexLink = linkForKey(fishingIndexKey, emptyReason: "바다낚시지수 없음. 비밀 파일에 DATA_GO_KR_FISHING_INDEX_KEY 가 없습니다.", waiting: "바다낚시지수 없음. 키는 있으나 아직 호출하지 않았습니다.", current: fishingIndexLink)
         scubaLink = linkForKey(dataGoKrKey, emptyReason: "스킨스쿠버지수 없음. 비밀 파일에 DATA_GO_KR_SERVICE_KEY 가 없습니다.", waiting: "스킨스쿠버지수 없음. 키는 있으나 아직 호출하지 않았습니다.", current: scubaLink)
@@ -1415,6 +1650,23 @@ final class AppStore: ObservableObject {
         if geminiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             googleLink = .absent("구글 검색 없음. 비밀 파일에 GEMINI_API_KEY 가 없습니다.")
         }
+    }
+
+    private func loadLayerPrefs() {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: "mapLayer.farm") != nil else { return }
+        layerOn[.farm] = defaults.bool(forKey: "mapLayer.farm")
+        layerOn[.groundWarn] = defaults.bool(forKey: "mapLayer.groundWarn")
+        layerOn[.seaInfo] = defaults.bool(forKey: "mapLayer.seaInfo")
+        layerOn[.fishingIndex] = defaults.bool(forKey: "mapLayer.fishingIndex")
+    }
+
+    private func saveLayerPrefs() {
+        let defaults = UserDefaults.standard
+        defaults.set(isLayerOn(.farm), forKey: "mapLayer.farm")
+        defaults.set(isLayerOn(.groundWarn), forKey: "mapLayer.groundWarn")
+        defaults.set(isLayerOn(.seaInfo), forKey: "mapLayer.seaInfo")
+        defaults.set(isLayerOn(.fishingIndex), forKey: "mapLayer.fishingIndex")
     }
 
     private func noteWeb(_ load: PlaceWebSearch.Load) {

@@ -710,4 +710,17 @@ enum LicensedGroundBook {
                 && longitude >= $0.minLon && longitude <= $0.maxLon
         }
     }
+
+    /// 지도 반경 상자과 겹치는 공개 어장 범위만 고릅니다. 없는 구역은 만들지 않습니다.
+    static func overlapping(
+        minLat: Double,
+        minLon: Double,
+        maxLat: Double,
+        maxLon: Double
+    ) -> [LicensedGround] {
+        grounds.filter {
+            $0.maxLat >= minLat && $0.minLat <= maxLat
+                && $0.maxLon >= minLon && $0.minLon <= maxLon
+        }
+    }
 }

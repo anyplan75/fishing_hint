@@ -7,7 +7,7 @@ struct SecretPair {
     var mapbox: String
     var gemini: String
     var dataGoKr: String
-    /// 바다해도(해어름)만 읽는 키입니다. 조석예보 키와 다릅니다.
+    /// 해어름(마을어장 경계 레이어)만 읽는 키입니다. 조석예보 키와 다릅니다.
     var haereum: String
     /// 유튜브 공개 영상 검색만 읽는 키입니다.
     var youtube: String

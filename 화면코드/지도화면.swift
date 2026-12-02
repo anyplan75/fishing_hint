@@ -17,6 +17,7 @@ struct MapScreen: View {
                 VStack(spacing: 8) {
                     searchBar
                     radiusBar
+                    layerBar
                     if !store.searchHits.isEmpty && !infoOpen {
                         searchRow
                             .padding(8)
@@ -58,6 +59,7 @@ struct MapScreen: View {
                     fitToken: store.mapFit,
                     route: store.routeLine,
                     pins: pins,
+                    overlays: store.mapOverlays,
                     onSave: { lat, lon in
                         store.askPlaceName(latitude: lat, longitude: lon)
                     },
@@ -158,6 +160,49 @@ struct MapScreen: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(FieldColor.ink.opacity(0.92))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+    }
+
+    /// 지도가 대부분을 유지하도록 레이어 선택은 얇은 한 줄로 둡니다.
+    private var layerBar: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(MapLayerKind.allCases) { kind in
+                        if kind == .fishingIndex, store.fishingIndexKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Text("\(kind.title) 없음")
+                                .font(.caption2.weight(.bold))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 6)
+                                .background(FieldColor.card2.opacity(0.7))
+                                .foregroundStyle(FieldColor.muted)
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                        } else {
+                            Button(kind.title) { store.toggleLayer(kind) }
+                                .buttonStyle(FieldButton(
+                                    fill: store.isLayerOn(kind) ? FieldColor.good : FieldColor.card2,
+                                    ink: store.isLayerOn(kind) ? FieldColor.ink : FieldColor.paper
+                                ))
+                        }
+                    }
+                }
+            }
+            .frame(height: 32)
+            if store.isLayerOn(.farm), !store.farmNote.isEmpty {
+                Text(store.farmNote)
+                    .font(.caption2)
+                    .foregroundStyle(FieldColor.muted)
+                    .lineLimit(1)
+            } else if store.isLayerOn(.fishingIndex), !store.indexLayerNote.isEmpty {
+                Text(store.indexLayerNote)
+                    .font(.caption2)
+                    .foregroundStyle(FieldColor.muted)
+                    .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(FieldColor.ink.opacity(0.9))
         .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 

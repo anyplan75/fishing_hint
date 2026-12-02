@@ -153,6 +153,7 @@ struct SettingsView: View {
                         Text(store.mapLink.connected ? "지도 연결됨" : store.mapLink.reason)
                         Text(store.aiLink.connected ? "인공지능 연결됨" : store.aiLink.reason)
                         Text(store.tideLink.connected ? "조석 연결됨" : store.tideLink.reason)
+                        Text(store.haereumLink.connected ? "해어름 연결됨" : store.haereumLink.reason)
                         Text(store.youtubeLink.connected ? "유튜브 연결됨" : store.youtubeLink.reason)
                         Text(store.fishingIndexLink.connected ? "바다낚시지수 연결됨" : store.fishingIndexLink.reason)
                         Text(store.fishingSpotLink.connected ? "전국낚시터 연결됨" : store.fishingSpotLink.reason)
