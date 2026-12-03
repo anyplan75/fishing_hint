@@ -75,3 +75,25 @@ struct ScoreRibbon: View {
         return FieldColor.line
     }
 }
+
+/// 어종 이름 아래에 법정 금어기를 짧게 붙입니다. 표에 없으면 그리지 않습니다.
+struct ClosedSeasonNote: View {
+    var speciesText: String
+    var when: Date = Date()
+
+    private var lines: [String] {
+        ClosedSeasonBook.captions(forSpeciesText: speciesText, on: when)
+    }
+
+    private var active: Bool {
+        lines.contains { $0.contains("지금 금어기") }
+    }
+
+    var body: some View {
+        if !lines.isEmpty {
+            Text(lines.joined(separator: " · "))
+                .font(.caption.weight(active ? .bold : .semibold))
+                .foregroundStyle(active ? FieldColor.bad : FieldColor.wait)
+        }
+    }
+}

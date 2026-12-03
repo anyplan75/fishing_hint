@@ -323,6 +323,7 @@ struct PointRankCard: View {
             Text(briefing.headline)
                 .font(.subheadline)
                 .foregroundStyle(FieldColor.paper)
+            ClosedSeasonNote(speciesText: TackleBook.recordedLabel(point: briefing.point))
             HStack {
                 Text(briefing.point.place.title)
                 if let distance = briefing.distanceKm {

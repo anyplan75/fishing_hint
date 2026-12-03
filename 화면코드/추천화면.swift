@@ -200,9 +200,12 @@ struct RecommendScreen: View {
                     .foregroundStyle(FieldColor.muted)
             }
             ForEach(grouped(picks), id: \.0) { species, rows in
-                Text(species)
-                    .font(.headline)
-                    .foregroundStyle(FieldColor.good)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(species)
+                        .font(.headline)
+                        .foregroundStyle(FieldColor.good)
+                    ClosedSeasonNote(speciesText: species)
+                }
                 ForEach(rows) { pick in
                     Button { store.selectedPickId = pick.id } label: { PickRow(pick: pick) }
                         .buttonStyle(.plain)
@@ -257,6 +260,7 @@ struct PickRow: View {
                 .foregroundStyle(FieldColor.paper)
             Text(pick.species)
                 .font(.subheadline)
+            ClosedSeasonNote(speciesText: pick.species, when: pick.when)
             HStack {
                 Text(FieldFormat.distance(pick.distanceKm))
                 Text(FieldFormat.money(pick.costWon))
@@ -321,6 +325,7 @@ struct PickDetailView: View {
                     .foregroundStyle(FieldColor.good)
                 Text("성공률 \(pick.successRate)% · \(pick.species)")
                     .font(.title3.weight(.semibold))
+                ClosedSeasonNote(speciesText: pick.species, when: pick.when)
                 Text(pick.indexLine)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(FieldColor.wait)
