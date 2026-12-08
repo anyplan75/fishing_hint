@@ -47,7 +47,7 @@ enum PlaceWebSearch {
     }()
 
     private static let landforms = ["방파제", "갯바위", "선착장", "포구", "해수욕장", "해변", "부두", "등대", "방조제", "낚시터"]
-    private static let models = ["gemini-3.8-flash", "gemini-2.5-flash"]
+    private static let models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
 
     /// 기준점 지명과 주변 지명을 한 번 검색하고, 인용된 이름으로 상세를 한 번만 더 검색합니다.
     static func load(

@@ -7,7 +7,7 @@ enum BriefingClient {
     static func rewrite(script: String, apiKey: String) async throws -> String {
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { throw BriefingError.missingKey }
-        let models = ["gemini-3.8-flash", "gemini-2.5-flash"]
+        let models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
         var lastError: Error = BriefingError.empty
         for model in models {
             do {
@@ -41,7 +41,7 @@ enum BriefingClient {
         위치값: POINT면 목록의 P번호만. PLACE면 자료 문장에 그대로 있는 지명만.
         END
         """
-        let models = ["gemini-3.8-flash", "gemini-2.5-flash"]
+        let models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
         var lastError: Error = BriefingError.empty
         for model in models {
             do {
@@ -69,7 +69,7 @@ enum BriefingClient {
         ID: (받은 ID 그대로)
         문장: (다듬은 문장)
         """
-        let models = ["gemini-3.8-flash", "gemini-2.5-flash"]
+        let models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
         var lastError: Error = BriefingError.empty
         for model in models {
             do {
