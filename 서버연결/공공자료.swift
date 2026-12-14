@@ -39,7 +39,7 @@ enum TideReading {
 enum PublicGroundNote {
     /// 좌표가 공개 어장 범위 안이면 경고 문장을 만들고, 아니면 확인된 자료가 없다고 적습니다.
     static func make(latitude: Double, longitude: Double) -> (summary: String, warnings: [String]) {
-        let closed = "금어기·포획금지는 이 자리에서 확인된 공공자료가 없습니다. 관할 관청 고시를 따로 확인하세요."
+        let closed = "자리별 금어기·포획금지 좌표 자료는 없습니다. 어종별 법정 금어기는 어종 이름 옆에만 적습니다. 지역 고시는 관할 관청을 따로 확인하세요."
         let hits = LicensedGroundBook.matches(latitude: latitude, longitude: longitude)
         if hits.isEmpty {
             return (

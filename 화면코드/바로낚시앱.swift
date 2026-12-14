@@ -15,33 +15,29 @@ struct AppShell: View {
                     MapScreen()
                         .tabItem { Label("지도", systemImage: "map") }
                         .tag(0)
-                    ChartScreen()
-                        .tabItem { Label("바다해도", systemImage: "water.waves") }
-                        .tag(1)
                     RecommendScreen()
                         .tabItem { Label("추천", systemImage: "star.circle") }
-                        .tag(2)
+                        .tag(1)
                     PublicFishingScreen()
                         .tabItem { Label("낚시글", systemImage: "doc.text") }
-                        .tag(3)
+                        .tag(2)
                     TackleLibraryView()
                         .tabItem { Label("채비", systemImage: "wrench.and.screwdriver") }
-                        .tag(4)
+                        .tag(3)
                     MyPointsView()
                         .tabItem { Label("내 포인트", systemImage: "mappin") }
-                        .tag(5)
+                        .tag(4)
                     SettingsView()
                         .tabItem { Label("설정", systemImage: "gearshape") }
-                        .tag(6)
+                        .tag(5)
                 }
                 .onChange(of: phoneTab) { newValue in
-                    if newValue == 3 { PublicFishingBoard.shared.refreshIfNeeded() }
+                    if newValue == 2 { PublicFishingBoard.shared.refreshIfNeeded() }
                 }
             } else {
                 NavigationView {
                     List {
                         NavigationLink { MapScreen() } label: { Label("지도", systemImage: "map") }
-                        NavigationLink { ChartScreen() } label: { Label("바다해도", systemImage: "water.waves") }
                         NavigationLink { RecommendScreen() } label: { Label("추천", systemImage: "star.circle") }
                         NavigationLink { PublicFishingScreen() } label: { Label("낚시글", systemImage: "doc.text") }
                         NavigationLink { TackleLibraryView() } label: { Label("채비도감", systemImage: "wrench.and.screwdriver") }

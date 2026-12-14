@@ -205,6 +205,7 @@ struct PointDetailView: View {
                 Text(plan.species)
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(FieldColor.good)
+                ClosedSeasonNote(speciesText: plan.species)
                 if plan.method.isEmpty {
                     Text(plan.summary)
                         .font(.subheadline)

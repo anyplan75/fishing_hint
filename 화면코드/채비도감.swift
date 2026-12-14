@@ -21,6 +21,7 @@ struct TackleLibraryView: View {
                             Text(plan.species)
                                 .font(.title3.weight(.bold))
                                 .foregroundStyle(FieldColor.good)
+                            ClosedSeasonNote(speciesText: plan.species)
                             Text(plan.method)
                                 .font(.headline)
                             Text(plan.summary)
@@ -153,6 +154,8 @@ struct SettingsView: View {
                         Text(store.mapLink.connected ? "지도 연결됨" : store.mapLink.reason)
                         Text(store.aiLink.connected ? "인공지능 연결됨" : store.aiLink.reason)
                         Text(store.tideLink.connected ? "조석 연결됨" : store.tideLink.reason)
+                        Text(store.haereumLink.connected ? "해어름 연결됨" : store.haereumLink.reason)
+                        Text(store.oceanmapLink.connected ? "마을어장 연결됨" : store.oceanmapLink.reason)
                         Text(store.youtubeLink.connected ? "유튜브 연결됨" : store.youtubeLink.reason)
                         Text(store.fishingIndexLink.connected ? "바다낚시지수 연결됨" : store.fishingIndexLink.reason)
                         Text(store.fishingSpotLink.connected ? "전국낚시터 연결됨" : store.fishingSpotLink.reason)
@@ -170,11 +173,14 @@ struct SettingsView: View {
                     .foregroundStyle(FieldColor.muted)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 8)], alignment: .leading, spacing: 8) {
                     ForEach(TackleBook.speciesOrder, id: \.self) { name in
-                        Button(name) { store.toggleSpecies(name) }
-                            .buttonStyle(FieldButton(
-                                fill: store.preferSpecies.contains(name) ? FieldColor.good : FieldColor.card2,
-                                ink: store.preferSpecies.contains(name) ? FieldColor.ink : FieldColor.paper
-                            ))
+                        VStack(alignment: .leading, spacing: 4) {
+                            Button(name) { store.toggleSpecies(name) }
+                                .buttonStyle(FieldButton(
+                                    fill: store.preferSpecies.contains(name) ? FieldColor.good : FieldColor.card2,
+                                    ink: store.preferSpecies.contains(name) ? FieldColor.ink : FieldColor.paper
+                                ))
+                            ClosedSeasonNote(speciesText: name)
+                        }
                     }
                 }
 
