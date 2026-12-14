@@ -71,6 +71,7 @@ struct MapboxMapView: View {
     var fitToken: Int
     var route: [[Double]]
     var pins: [MapPin]
+    var overlays: MapOverlayBundle = .empty
     var onSave: (Double, Double) -> Void
     var onSelect: (String) -> Void
     var onMove: (Double, Double) -> Void
@@ -90,6 +91,7 @@ struct MapboxMapView: View {
             fitToken: fitToken,
             route: route,
             pins: pins,
+            overlays: overlays,
             onSave: onSave,
             onSelect: onSelect,
             onMove: onMove,
@@ -112,6 +114,7 @@ private struct MapboxWebView: UIViewRepresentable {
     var fitToken: Int
     var route: [[Double]]
     var pins: [MapPin]
+    var overlays: MapOverlayBundle
     var onSave: (Double, Double) -> Void
     var onSelect: (String) -> Void
     var onMove: (Double, Double) -> Void
@@ -139,7 +142,7 @@ private struct MapboxWebView: UIViewRepresentable {
     }
 
     private func currentState() -> MapState {
-        MapState(token: token, latitude: latitude, longitude: longitude, userLat: userLat, userLon: userLon, circleLat: circleLat, circleLon: circleLon, radiusKm: radiusKm, flyToken: flyToken, fitToken: fitToken, route: route, pins: pins)
+        MapState(token: token, latitude: latitude, longitude: longitude, userLat: userLat, userLon: userLon, circleLat: circleLat, circleLon: circleLon, radiusKm: radiusKm, flyToken: flyToken, fitToken: fitToken, route: route, pins: pins, overlays: overlays)
     }
 }
 #else
@@ -156,6 +159,7 @@ private struct MapboxWebView: NSViewRepresentable {
     var fitToken: Int
     var route: [[Double]]
     var pins: [MapPin]
+    var overlays: MapOverlayBundle
     var onSave: (Double, Double) -> Void
     var onSelect: (String) -> Void
     var onMove: (Double, Double) -> Void
@@ -182,7 +186,7 @@ private struct MapboxWebView: NSViewRepresentable {
     }
 
     private func currentState() -> MapState {
-        MapState(token: token, latitude: latitude, longitude: longitude, userLat: userLat, userLon: userLon, circleLat: circleLat, circleLon: circleLon, radiusKm: radiusKm, flyToken: flyToken, fitToken: fitToken, route: route, pins: pins)
+        MapState(token: token, latitude: latitude, longitude: longitude, userLat: userLat, userLon: userLon, circleLat: circleLat, circleLon: circleLon, radiusKm: radiusKm, flyToken: flyToken, fitToken: fitToken, route: route, pins: pins, overlays: overlays)
     }
 }
 #endif
@@ -200,6 +204,7 @@ private struct MapState {
     var fitToken: Int
     var route: [[Double]]
     var pins: [MapPin]
+    var overlays: MapOverlayBundle
 
     var zoom: Double {
         let value = 14 - log2(max(radiusKm, 1) / 2)
@@ -230,6 +235,12 @@ private struct MapState {
             "fit": fitToken,
             "route": route,
             "pins": pinObjects,
+            "overlays": [
+                "farm": ["type": "FeatureCollection", "features": overlays.showFarm ? overlays.farmFeatures : []],
+                "warn": ["type": "FeatureCollection", "features": overlays.showWarn ? overlays.warnFeatures : []],
+                "sea": ["type": "FeatureCollection", "features": overlays.showSea ? overlays.seaFeatures : []],
+                "index": ["type": "FeatureCollection", "features": overlays.showIndex ? overlays.indexFeatures : []],
+            ],
         ]
         if let userLat, let userLon {
             object["userLat"] = userLat
@@ -447,6 +458,42 @@ private enum MapPage {
         });
         map.addSource('user', { type:'geojson', data:{ type:'FeatureCollection', features:[] } });
         map.addLayer({ id:'user', type:'circle', source:'user', paint:{ 'circle-radius':7, 'circle-color':'#ffffff', 'circle-stroke-width':3, 'circle-stroke-color':'#1c8c86' } });
+        map.addSource('farm', { type:'geojson', data:{ type:'FeatureCollection', features:[] } });
+        map.addLayer({ id:'farm-fill', type:'fill', source:'farm', paint:{ 'fill-color':'#ff9f1c', 'fill-opacity':0.22 } });
+        map.addLayer({ id:'farm-line', type:'line', source:'farm', paint:{ 'line-color':'#ff9f1c', 'line-width':1.6 } });
+        map.addSource('warn', { type:'geojson', data:{ type:'FeatureCollection', features:[] } });
+        map.addLayer({ id:'warn-fill', type:'fill', source:'warn', paint:{ 'fill-color':'#ff4d4d', 'fill-opacity':0.16 } });
+        map.addLayer({ id:'warn-line', type:'line', source:'warn', paint:{ 'line-color':'#ff6b4a', 'line-width':1.2, 'line-dasharray':[2,1] } });
+        map.addSource('sea', { type:'geojson', data:{ type:'FeatureCollection', features:[] } });
+        map.addLayer({
+          id:'sea-label', type:'symbol', source:'sea',
+          layout:{
+            'text-field':['get','label'],
+            'text-font':['DIN Pro Medium', 'Arial Unicode MS Regular'],
+            'text-size':13,
+            'text-offset':[0, 1.2],
+            'text-anchor':'top',
+            'text-max-width':14,
+            'text-allow-overlap':true
+          },
+          paint:{ 'text-color':'#e8f7ff', 'text-halo-color':'#071018', 'text-halo-width':1.4 }
+        });
+        map.addLayer({ id:'sea-dot', type:'circle', source:'sea', paint:{ 'circle-radius':5, 'circle-color':'#8fd3ff', 'circle-stroke-width':2, 'circle-stroke-color':'#071018' } });
+        map.addSource('index', { type:'geojson', data:{ type:'FeatureCollection', features:[] } });
+        map.addLayer({ id:'index-dot', type:'circle', source:'index', paint:{ 'circle-radius':7, 'circle-color':'#c9a0ff', 'circle-stroke-width':2, 'circle-stroke-color':'#071018' } });
+        map.addLayer({
+          id:'index-label', type:'symbol', source:'index',
+          layout:{
+            'text-field':['get','label'],
+            'text-font':['DIN Pro Medium', 'Arial Unicode MS Regular'],
+            'text-size':12,
+            'text-offset':[0, 1.1],
+            'text-anchor':'top',
+            'text-max-width':10,
+            'text-optional':true
+          },
+          paint:{ 'text-color':'#f4e9ff', 'text-halo-color':'#071018', 'text-halo-width':1.2 }
+        });
         let holdTimer = null;
         let holdOrigin = null;
         let holdLngLat = null;
@@ -557,6 +604,12 @@ private enum MapPage {
         type:'Feature', properties:{}, geometry:{ type:'Point', coordinates:[state.userLon, state.userLat] }
       }];
       map.getSource('user').setData({ type:'FeatureCollection', features: userFeatures });
+      const overlays = state.overlays || {};
+      const empty = { type:'FeatureCollection', features:[] };
+      if (map.getSource('farm')) map.getSource('farm').setData(overlays.farm || empty);
+      if (map.getSource('warn')) map.getSource('warn').setData(overlays.warn || empty);
+      if (map.getSource('sea')) map.getSource('sea').setData(overlays.sea || empty);
+      if (map.getSource('index')) map.getSource('index').setData(overlays.index || empty);
       fitView(state);
     };
     </script>

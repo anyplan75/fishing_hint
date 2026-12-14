@@ -101,6 +101,48 @@ struct SavedRegion: Codable, Equatable {
     var radiusKm: Double
 }
 
+/// 지도 위에 켜고 끄는 레이어입니다. 없는 자료는 만들지 않습니다.
+enum MapLayerKind: String, CaseIterable, Identifiable, Codable {
+    case farm
+    case groundWarn
+    case seaInfo
+    case fishingIndex
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .farm: return "마을어장"
+        case .groundWarn: return "어장 경고"
+        case .seaInfo: return "바다 정보"
+        case .fishingIndex: return "바다낚시지수"
+        }
+    }
+}
+
+/// Mapbox에 넘기는 지도 레이어 한 묶음입니다.
+struct MapOverlayBundle {
+    var farmFeatures: [[String: Any]]
+    var warnFeatures: [[String: Any]]
+    var seaFeatures: [[String: Any]]
+    var indexFeatures: [[String: Any]]
+    var showFarm: Bool
+    var showWarn: Bool
+    var showSea: Bool
+    var showIndex: Bool
+
+    static let empty = MapOverlayBundle(
+        farmFeatures: [],
+        warnFeatures: [],
+        seaFeatures: [],
+        indexFeatures: [],
+        showFarm: false,
+        showWarn: false,
+        showSea: false,
+        showIndex: false
+    )
+}
+
 struct HourCondition: Identifiable {
     var id: TimeInterval { time.timeIntervalSince1970 }
     var time: Date

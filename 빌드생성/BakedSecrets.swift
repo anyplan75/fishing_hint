@@ -4,6 +4,7 @@ enum BakedSecrets {
     static let gemini = ""
     static let dataGoKr = ""
     static let khoaHaereum = ""
+    static let khoaOceanmap = ""
     static let youtube = ""
     static let fishingIndex = ""
     static let naverClientId = ""
